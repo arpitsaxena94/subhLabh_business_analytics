@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SHUBH LABH | Store Manager</title>
+<style>
+:root{--g:#176b45;--bg:#f3f7f4;--ink:#183328;--line:#dce8df}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui}header{background:linear-gradient(120deg,#125638,#238657);color:white;padding:18px}main{max-width:1100px;margin:auto;padding:16px}.top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}.card,.panel{background:white;border:1px solid var(--line);border-radius:12px;padding:14px}.muted{color:#65776e;font-size:12px}.metric{font-size:24px;font-weight:800;margin-top:5px}button{border:0;border-radius:8px;padding:10px 13px;background:var(--g);color:white;font-weight:700;cursor:pointer}button.alt{background:#e6f1e9;color:var(--g)}input,select{padding:10px;border:1px solid #cbd9cf;border-radius:8px;font:inherit;max-width:100%}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:650px}td,th{text-align:left;padding:9px;border-bottom:1px solid var(--line);font-size:12px}th{background:#f7faf7}.modal{display:none;position:fixed;inset:0;background:#0009;align-items:center;justify-content:center;padding:12px}.modal.show{display:flex}.dialog{background:white;padding:18px;border-radius:12px;width:min(600px,100%);max-height:95vh;overflow:auto}.form{display:grid;grid-template-columns:1fr 1fr;gap:10px}.form label{display:grid;gap:5px;font-size:12px;font-weight:700}.form input,.form select{width:100%}.right{margin-left:auto}@media(max-width:700px){.grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:450px){.form{grid-template-columns:1fr}main{padding:10px}.metric{font-size:20px}}
+</style></head><body>
+<header><div class="top"><div><h2 style="margin:0">SHUBH LABH · General Store</h2><small>Sales • Purchases • Expenses • Analytics</small></div><button class="alt" onclick="loadData()">Refresh data</button></div></header>
+<main>
+<div class="toolbar"><label>From <input type="date" id="from"></label><label>To <input type="date" id="to"></label><button class="alt" onclick="loadData()">Apply filter</button><button onclick="openForm()">+ Add record</button></div>
+<div class="grid">
+<div class="card"><div class="muted">Net sales</div><div class="metric" id="sales">₹0</div></div><div class="card"><div class="muted">Gross profit</div><div class="metric" id="profit">₹0</div></div>
+<div class="card"><div class="muted">Purchases</div><div class="metric" id="purchases">₹0</div></div><div class="card"><div class="muted">Expenses</div><div class="metric" id="expenses">₹0</div></div>
+<div class="card"><div class="muted">Estimated net result</div><div class="metric" id="net">₹0</div></div><div class="card"><div class="muted">Transactions</div><div class="metric" id="count">0</div></div>
+<div class="card"><div class="muted">Monthly sales target</div><input id="target" type="number" min="0" placeholder="Target ₹"><button style="margin-top:7px" onclick="saveTarget()">Save</button></div>
+</div>
+<div class="panel"><div class="top"><h3>Business records</h3><input id="search" placeholder="Search records" oninput="drawRows()"></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Description</th><th>Qty</th><th>Payment</th><th>Amount</th><th></th></tr></thead><tbody id="rows"></tbody></table></div></div>
+<p class="muted">Data is stored in your MySQL database through the Spring Boot API. Profit is estimated from sale amount minus entered cost, less expenses. Purchases are tracked separately.</p>
+</main>
+<div class="modal" id="modal"><div class="dialog"><div class="top"><h3>Add business record</h3><button class="alt" onclick="closeForm()">Close</button></div>
+<form id="entry" class="form">
+<label>Type<select name="type"><option value="sale">Sale</option><option value="purchase">Purchase</option><option value="expense">Expense</option></select></label>
+<label>Date<input name="date" type="date" required></label><label>Category<input name="category" placeholder="Grocery"></label>
+<label>Description<input name="description" required placeholder="Rice 5kg"></label><label>Quantity<input name="qty" type="number" min="0" step=".01" value="1"></label>
+<label>Amount ₹<input name="amount" type="number" min=".01" step=".01" required></label><label>Cost ₹ (sales only)<input name="cost" type="number" min="0" step=".01" value="0"></label>
+<label>Payment mode<select name="mode"><option>Cash</option><option>UPI</option><option>Card</option><option>Credit</option><option>Bank transfer</option><option>Other</option></select></label>
+<label>Bill/reference<input name="reference"></label><label>Notes<input name="notes"></label>
+<div><button type="submit">Save record</button></div></form></div></div>
+<script>
+const api='/api';let records=[];
+const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+async function request(url,opts={}){let r=await fetch(api+url,{headers:{'Content-Type':'application/json'},...opts});if(!r.ok){let e=await r.json().catch(()=>({error:'Request failed'}));throw Error(e.error||'Request failed')}return r.status===204?null:r.json()}
+async function loadData(){try{let q=from.value&&to.value?`?from=${from.value}&to=${to.value}`:'';let [a,b,t]=await Promise.all([request('/analytics'+q),request('/records'+q),request('/settings/target')]);records=b; sales.textContent=money(a.sales);profit.textContent=money(a.grossProfit);purchases.textContent=money(a.purchases);expenses.textContent=money(a.expenses);net.textContent=money(a.netResult);count.textContent=a.transactions;target.value=t.target;drawRows()}catch(e){alert('API error: '+e.message+' — check that MySQL and backend are running.')}}
+function drawRows(){let q=search.value.toLowerCase();let list=records.filter(r=>[r.category,r.description,r.type,r.notes].join(' ').toLowerCase().includes(q));rows.innerHTML=list.map(r=>`<tr><td>${r.date}</td><td>${r.type}</td><td>${safe(r.category)}</td><td>${safe(r.description)}</td><td>${r.qty??''}</td><td>${safe(r.mode)}</td><td>${money(r.amount)}</td><td><button style="background:#b42318" onclick="removeRecord(${r.id})">Delete</button></td></tr>`).join('')||'<tr><td colspan="8">No records found.</td></tr>'}
+function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function openForm(){entry.reset();entry.elements.date.value=new Date().toISOString().slice(0,10);modal.classList.add('show')}function closeForm(){modal.classList.remove('show')}
+entry.onsubmit=async e=>{e.preventDefault();let d=Object.fromEntries(new FormData(entry));d.qty=Number(d.qty||0);d.amount=Number(d.amount);d.cost=Number(d.cost||0);try{await request('/records',{method:'POST',body:JSON.stringify(d)});closeForm();await loadData()}catch(e){alert(e.message)}};
+async function removeRecord(id){if(confirm('Delete this record?')){try{await request('/records/'+id,{method:'DELETE'});await loadData()}catch(e){alert(e.message)}}}
+async function saveTarget(){try{await request('/settings/target',{method:'PUT',body:JSON.stringify({target:target.value||'0'})});alert('Target saved')}catch(e){alert(e.message)}}
+let today=new Date();from.value=new Date(today.getFullYear(),today.getMonth(),1).toISOString().slice(0,10);to.value=today.toISOString().slice(0,10);loadData();
+</script></body></html>

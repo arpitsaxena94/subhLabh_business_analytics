@@ -1,0 +1,16 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: shubh-labh-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: shubh_labh
+      MYSQL_USER: shubh
+      MYSQL_PASSWORD: shubh123
+    ports:
+      - "3306:3306"
+    volumes:
+      - shubh_labh_data:/var/lib/mysql
+volumes:
+  shubh_labh_data:

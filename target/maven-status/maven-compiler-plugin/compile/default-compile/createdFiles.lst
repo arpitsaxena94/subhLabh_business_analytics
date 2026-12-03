@@ -1,0 +1,8 @@
+in\shubhlabh\model\BusinessRecord.class
+in\shubhlabh\repo\AppSettingRepository.class
+in\shubhlabh\repo\BusinessRecordRepository.class
+in\shubhlabh\controller\ApiExceptionHandler.class
+in\shubhlabh\model\AppSetting.class
+in\shubhlabh\ShubhLabhApplication.class
+in\shubhlabh\controller\RecordController.class
+in\shubhlabh\controller\AnalyticsController.class
